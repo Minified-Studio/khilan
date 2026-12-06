@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Khilan
 
-## Getting Started
+Khilan is a home construction and renovation platform. Its website will introduce the company and support customers through project discovery, planning, and booking.
 
-First, run the development server:
+## Project structure
+
+```text
+app/                    Next.js App Router routes, layouts, and route-level UI
+components/
+  layout/               Shared site shell components
+  ui/                   Reusable, domain-agnostic UI components
+features/               Domain-specific components, data access, and types
+  booking/
+  customers/
+  deals/
+  estimator/
+  pricing/
+  projects/
+lib/                    Shared infrastructure and utilities
+types/                  Types shared across features
+public/                 Static assets
+docs/                   Product and engineering documentation
+```
+
+Keep route entry points in `app/` focused on composing feature components. Put business rules and UI specific to a capability in its `features/<name>/` module; reserve `components/` for UI shared across multiple features. Keep shared infrastructure in `lib/`, and add to `types/` only for types used by multiple modules. Prefer Server Components by default, adding client-side code only where browser interaction requires it.
+
+The product roadmap is in [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md).
+
+## Development
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to view the app.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```
