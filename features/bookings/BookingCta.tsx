@@ -5,7 +5,7 @@ export function BookingCta() {
     <section id="booking" className="bg-brick py-20 text-plaster md:py-28">
       <div className="mx-auto grid max-w-6xl gap-12 px-5 md:grid-cols-2">
         <div>
-          <ArchMark className="h-14 w-12" color="#14171a" keystone="#14171a" />
+          <ArchMark className="h-14 w-12" keystone="#14171a" />
           <h2 className="mt-6 text-4xl font-extrabold md:text-5xl">কাজ শুরুর আগে ১৫ মিনিট কথা বলুন।</h2>
           <p className="mt-4 max-w-md text-lg">ফ্রি। কাজ না দিলেও আপনি পরিষ্কার পরবর্তী ধাপ পাবেন।</p>
         </div>
