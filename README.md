@@ -38,3 +38,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the app.
 npm run lint
 npm run build
 ```
+
+## Languages
+
+The site is served in Bangla (default) and English under /bn and /en. Copy lives in lib/i18n/dictionaries/bn.ts (source) and en.ts (must match its shape). Add a string to both, then read it with getDictionary(lang) in server components or useI18n() in client components. proxy.ts redirects bare URLs to the saved language (NEXT_LOCALE cookie) or Bangla.

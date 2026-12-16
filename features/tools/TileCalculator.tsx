@@ -3,17 +3,14 @@
 import { useState } from "react";
 import { NumberField, ResultRow, SelectField, formatNumber } from "./fields";
 import { ResultPanel } from "./ToolLayout";
+import { useI18n } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/format";
 
-const sizes = [
-  { value: "12x12", label: "১২ × ১২ ইঞ্চি" },
-  { value: "16x16", label: "১৬ × ১৬ ইঞ্চি" },
-  { value: "24x24", label: "২৪ × ২৪ ইঞ্চি" },
-  { value: "12x24", label: "১২ × ২৪ ইঞ্চি" },
-  { value: "24x48", label: "২৪ × ৪৮ ইঞ্চি" },
-  { value: "custom", label: "নিজের মাপ" },
-];
+const presets = ["12x12", "16x16", "24x24", "12x24", "24x48"];
 
 export function TileCalculator() {
+  const { dict } = useI18n();
+  const t = dict.tools.tile;
   const [length, setLength] = useState(12);
   const [width, setWidth] = useState(10);
   const [size, setSize] = useState("24x24");
@@ -21,6 +18,14 @@ export function TileCalculator() {
   const [th, setTh] = useState(24);
   const [waste, setWaste] = useState(10);
   const [perBox, setPerBox] = useState(4);
+
+  const sizes = [
+    ...presets.map((p) => {
+      const [w, h] = p.split("x");
+      return { value: p, label: fmt(t.inch, { w, h }) };
+    }),
+    { value: "custom", label: t.custom },
+  ];
 
   const [w, h] = size === "custom" ? [tw, th] : size.split("x").map(Number);
   const area = length * width;
@@ -31,25 +36,25 @@ export function TileCalculator() {
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField id="tile-l" label="ঘরের দৈর্ঘ্য (ফুট)" value={length} onChange={setLength} />
-        <NumberField id="tile-w" label="ঘরের প্রস্থ (ফুট)" value={width} onChange={setWidth} />
+        <NumberField id="tile-l" label={t.length} value={length} onChange={setLength} />
+        <NumberField id="tile-w" label={t.width} value={width} onChange={setWidth} />
         <div className="sm:col-span-2">
-          <SelectField id="tile-size" label="টাইলসের মাপ" value={size} onChange={setSize} options={sizes} />
+          <SelectField id="tile-size" label={t.size} value={size} onChange={setSize} options={sizes} />
         </div>
         {size === "custom" && (
           <>
-            <NumberField id="tile-tw" label="টাইলসের দৈর্ঘ্য (ইঞ্চি)" value={tw} onChange={setTw} />
-            <NumberField id="tile-th" label="টাইলসের প্রস্থ (ইঞ্চি)" value={th} onChange={setTh} />
+            <NumberField id="tile-tw" label={t.tileLength} value={tw} onChange={setTw} />
+            <NumberField id="tile-th" label={t.tileWidth} value={th} onChange={setTh} />
           </>
         )}
-        <NumberField id="tile-waste" label="অপচয় (%)" value={waste} onChange={setWaste} hint="কাটাছেঁড়া ও ভাঙার জন্য সাধারণত ৫–১০%, কোণাকুণি বসালে বেশি।" />
-        <NumberField id="tile-box" label="প্রতি কার্টনে টাইলস" value={perBox} onChange={setPerBox} hint="কার্টনের গায়ে লেখা থাকে।" />
+        <NumberField id="tile-waste" label={t.waste} value={waste} onChange={setWaste} hint={t.wasteHint} />
+        <NumberField id="tile-box" label={t.perBox} value={perBox} onChange={setPerBox} hint={t.perBoxHint} />
       </div>
       <ResultPanel>
-        <ResultRow label="মেঝের আয়তন" value={`${formatNumber.format(area)} বর্গফুট`} />
-        <ResultRow label="প্রতি টাইলসের আয়তন" value={`${formatNumber.format(tileArea)} বর্গফুট`} />
-        <ResultRow label="প্রয়োজনীয় টাইলস" value={`${formatNumber.format(tiles)} টি`} big />
-        <ResultRow label="কার্টন" value={`${formatNumber.format(boxes)} টি`} />
+        <ResultRow label={t.floorArea} value={`${formatNumber.format(area)} ${dict.common.sqft}`} />
+        <ResultRow label={t.tileArea} value={`${formatNumber.format(tileArea)} ${dict.common.sqft}`} />
+        <ResultRow label={t.needed} value={`${formatNumber.format(tiles)} ${dict.common.pcs}`} big />
+        <ResultRow label={t.cartons} value={`${formatNumber.format(boxes)} ${dict.common.pcs}`} />
       </ResultPanel>
     </div>
   );

@@ -1,25 +1,25 @@
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
+import { href, type Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/get-dictionary";
 
 // Only real, approved offers. No fake urgency or discounts.
-const deals = [
-  { t: "ফ্রি ১৫ মিনিটের আলাপ", d: "আপনার কাজের পরিধি নিয়ে কথা বলে পরবর্তী ধাপ জানানো হবে। কাজ না দিলেও কোনো বাধ্যবাধকতা নেই।", href: "/#booking" },
-  { t: "ফ্রি প্রাথমিক খরচের হিসাব", d: "অনলাইন ক্যালকুলেটরে নিজের মাপ বসিয়ে প্রাথমিক হিসাব দেখুন। এটি নমুনা দরভিত্তিক, নিশ্চিত কোটেশন নয়।", href: "/estimator" },
-];
+const targets = ["#booking", "/estimator"];
 
-export function DealsSection() {
+export function DealsSection({ lang }: { lang: Locale }) {
+  const t = getDictionary(lang).deals;
   return (
-    <Section id="deals" title="শুরু করার সহজ উপায়" intro="কোনো লুকানো শর্ত নেই। যা লেখা আছে, তা-ই।">
+    <Section id="deals" title={t.title} intro={t.intro}>
       <div className="grid gap-6 md:grid-cols-2">
-        {deals.map((d) => (
+        {t.items.map((d, i) => (
           <article key={d.t} className="flex flex-col justify-between rounded-md border-2 border-ink p-7">
             <div>
               <h3 className="text-2xl font-bold">{d.t}</h3>
               <p className="mt-3 text-ink/75">{d.d}</p>
             </div>
             <div className="mt-8 flex items-center justify-between gap-4">
-              <span className="font-label text-xs">সবসময় চালু</span>
-              <Button href={d.href} variant="dark" className="!min-h-10 !px-4 !py-2 !text-base">শুরু করুন</Button>
+              <span className="font-label text-xs">{t.always}</span>
+              <Button href={href(lang, targets[i])} variant="dark" className="!min-h-10 !px-4 !py-2 !text-base">{t.cta}</Button>
             </div>
           </article>
         ))}

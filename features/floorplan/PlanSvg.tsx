@@ -1,4 +1,7 @@
 import type { Ref } from "react";
+import { useI18n } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/format";
+import { roomName } from "./labels";
 import { symbols } from "./symbols";
 import { CM_PER_FT, WALL, symSize, type Item, type Plan, type Room } from "./model";
 
@@ -18,7 +21,7 @@ const FLOOR: Record<Room["type"], string> = {
   other: "#ECE6DA",
 };
 const FONT = '"Hind Siliguri","Nirmala UI","Noto Sans Bengali",sans-serif';
-const fmt = (n: number) => String(Math.round(n * 10) / 10);
+const num = (n: number) => String(Math.round(n * 10) / 10);
 
 function itemBox(it: Item) {
   if (it.kind === "sym") {
@@ -59,10 +62,10 @@ function ItemShape({ it }: { it: Item }) {
 }
 
 /** Labels sit where the auto-furnishing leaves free space: bedrooms bottom-right, baths bottom, others top-left. */
-function RoomLabel({ r }: { r: Room }) {
+function RoomLabel({ r, name }: { r: Room; name: string }) {
   const area = `${Math.round(r.w * r.h)} sq ft`;
   const detailed = r.w >= 10.5 && (r.type === "living" || r.type === "bedroom" || r.type === "balcony");
-  const sub = detailed ? `${fmt(r.w)}′ × ${fmt(r.h)}′ · ${area}` : area;
+  const sub = detailed ? `${num(r.w)}′ × ${num(r.h)}′ · ${area}` : area;
   let x = r.x + WALL + 0.4, y = r.y + WALL + 1.1, anchor: "start" | "end" = "start", subY = y + 0.9;
   if (r.type === "bedroom") { x = r.x + r.w - WALL - 0.4; y = r.y + r.h - WALL - 1.5; anchor = "end"; subY = y + 0.9; }
   if (r.type === "kitchen") { x = r.x + r.w - WALL - 0.4; anchor = "end"; }
@@ -70,13 +73,14 @@ function RoomLabel({ r }: { r: Room }) {
   const halo = { stroke: FLOOR[r.type], paintOrder: "stroke" as const };
   return (
     <g pointerEvents="none" textAnchor={anchor}>
-      <text x={x} y={y} fontSize={0.95} fontWeight={700} fill={INK} strokeWidth={0.3} {...halo}>{r.name}</text>
+      <text x={x} y={y} fontSize={0.95} fontWeight={700} fill={INK} strokeWidth={0.3} {...halo}>{name}</text>
       <text x={x} y={subY} fontSize={0.7} fill={INK} strokeWidth={0.25} {...halo}>{sub}</text>
     </g>
   );
 }
 
 export function PlanSvg({ plan, selection, svgRef }: { plan: Plan; selection: Selection; svgRef?: Ref<SVGSVGElement> }) {
+  const t = useI18n().dict.floorplan;
   const pad = 3;
   const vbH = plan.d + pad * 2 + 2.5;
   const areaSqft = Math.round(plan.w * plan.d);
@@ -89,7 +93,7 @@ export function PlanSvg({ plan, selection, svgRef }: { plan: Plan; selection: Se
       className="block h-auto w-full touch-none select-none rounded-md border-2 border-ink bg-plaster"
       fontFamily={FONT}
       role="img"
-      aria-label={`ফ্লোর প্ল্যান, ${plan.w}′ × ${plan.d}′`}
+      aria-label={fmt(t.svg.ariaLabel, { w: plan.w, d: plan.d })}
     >
       <rect x={-pad} y={-pad} width={plan.w + pad * 2} height={vbH} fill={PLASTER} />
 
@@ -114,12 +118,12 @@ export function PlanSvg({ plan, selection, svgRef }: { plan: Plan; selection: Se
         );
       })}
 
-      {plan.rooms.map((r) => r.type !== "corridor" && <RoomLabel key={`l${r.id}`} r={r} />)}
+      {plan.rooms.map((r) => r.type !== "corridor" && <RoomLabel key={`l${r.id}`} r={r} name={roomName(r, t)} />)}
 
-      <text x={plan.w / 2} y={-1.2} fontSize={0.9} textAnchor="middle" fill={INK}>{fmt(plan.w)}′</text>
-      <text x={-1.4} y={plan.d / 2} fontSize={0.9} textAnchor="middle" fill={INK} transform={`rotate(-90 -1.4 ${plan.d / 2})`}>{fmt(plan.d)}′</text>
-      <text x={plan.w / 2} y={plan.d + 2.4} fontSize={0.9} textAnchor="middle" fill={INK}>মোট প্রায় {areaSqft} sq ft</text>
-      <text x={plan.w / 2} y={plan.d + 4.3} fontSize={0.75} textAnchor="middle" fill={BRICK}>খিলান স্টুডিও · ধারণামূলক নমুনা, নির্মাণ নকশা নয়</text>
+      <text x={plan.w / 2} y={-1.2} fontSize={0.9} textAnchor="middle" fill={INK}>{num(plan.w)}′</text>
+      <text x={-1.4} y={plan.d / 2} fontSize={0.9} textAnchor="middle" fill={INK} transform={`rotate(-90 -1.4 ${plan.d / 2})`}>{num(plan.d)}′</text>
+      <text x={plan.w / 2} y={plan.d + 2.4} fontSize={0.9} textAnchor="middle" fill={INK}>{fmt(t.svg.total, { area: areaSqft })}</text>
+      <text x={plan.w / 2} y={plan.d + 4.3} fontSize={0.75} textAnchor="middle" fill={BRICK}>{t.svg.disclaimer}</text>
 
       {selection?.kind === "room" && (() => {
         const r = plan.rooms.find((x) => x.id === selection.id);

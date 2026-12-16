@@ -3,36 +3,38 @@
 import { useState } from "react";
 import { NumberField, ResultRow, SelectField, formatNumber } from "./fields";
 import { ResultPanel } from "./ToolLayout";
+import { useI18n } from "@/lib/i18n/client";
 
 export function LandConverter() {
+  const t = useI18n().dict.tools.land;
   const [value, setValue] = useState(5);
   const [unit, setUnit] = useState("katha");
   const [kathaSqft, setKathaSqft] = useState(720);
 
-  // Square feet per unit. কাঠা varies by region, so it is editable.
-  const sqft: Record<string, { label: string; size: number }> = {
-    katha: { label: "কাঠা", size: kathaSqft },
-    bigha: { label: "বিঘা (২০ কাঠা)", size: kathaSqft * 20 },
-    decimal: { label: "শতাংশ", size: 435.6 },
-    acre: { label: "একর", size: 43560 },
-    sqft: { label: "বর্গফুট", size: 1 },
-    sqyd: { label: "বর্গগজ", size: 9 },
-    sqm: { label: "বর্গমিটার", size: 10.7639 },
+  // Square feet per unit. Katha varies by region, so it is editable.
+  const size: Record<keyof typeof t.units, number> = {
+    katha: kathaSqft,
+    bigha: kathaSqft * 20,
+    decimal: 435.6,
+    acre: 43560,
+    sqft: 1,
+    sqyd: 9,
+    sqm: 10.7639,
   };
-  const total = value * sqft[unit].size;
+  const keys = Object.keys(size) as (keyof typeof size)[];
+  const total = value * size[unit as keyof typeof size];
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <div className="space-y-4">
-        <NumberField id="land-value" label="পরিমাণ" value={value} onChange={setValue} />
-        <SelectField id="land-unit" label="একক" value={unit} onChange={setUnit}
-          options={Object.entries(sqft).map(([v, u]) => ({ value: v, label: u.label }))} />
-        <NumberField id="land-katha" label="১ কাঠা = কত বর্গফুট" value={kathaSqft} onChange={(n) => setKathaSqft(n || 720)}
-          hint="ঢাকা ও অধিকাংশ জায়গায় ৭২০। এলাকাভেদে ভিন্ন হতে পারে, দলিলের মাপ মিলিয়ে নিন।" />
+        <NumberField id="land-value" label={t.amount} value={value} onChange={setValue} />
+        <SelectField id="land-unit" label={t.unit} value={unit} onChange={setUnit}
+          options={keys.map((k) => ({ value: k, label: t.units[k] }))} />
+        <NumberField id="land-katha" label={t.kathaLabel} value={kathaSqft} onChange={(n) => setKathaSqft(n || 720)} hint={t.kathaHint} />
       </div>
       <ResultPanel>
-        {Object.entries(sqft).map(([k, u]) => (
-          <ResultRow key={k} label={u.label} value={formatNumber.format(total / u.size)} big={k === unit} />
+        {keys.map((k) => (
+          <ResultRow key={k} label={t.units[k]} value={formatNumber.format(total / size[k])} big={k === unit} />
         ))}
       </ResultPanel>
     </div>

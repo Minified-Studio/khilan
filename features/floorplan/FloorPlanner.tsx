@@ -4,13 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { PlanSvg, type Selection } from "./PlanSvg";
 import { symbols } from "./symbols";
 import {
-  generatePlan, round05, roomTypes, totalArea, uid,
-  type GenOptions, type Item, type Plan, type Room, type RoomType,
+  checkPlan, generatePlan, round05, roomTypeIds, totalArea, uid,
+  type GenOptions, type Item, type Note, type Plan, type Room, type RoomType,
 } from "./model";
+import { noteText, roomName } from "./labels";
 import { NumberField } from "@/features/tools/fields";
 import { whatsappLink } from "@/lib/site";
+import { useI18n } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/format";
 
-const STORAGE_KEY = "khilan-floorplan-v1";
+const STORAGE_KEY = "khilan-floorplan-v2";
 const DEFAULTS: GenOptions = { w: 26, d: 40, beds: 2, baths: 2, dining: true, balcony: true };
 
 const btn = "min-h-10 rounded-md border-2 border-ink px-3 font-display font-bold hover:bg-ink hover:text-plaster disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink";
@@ -25,15 +28,16 @@ type Drag = {
   pushed: boolean;
 };
 
-function loadInitial(): { plan: Plan; opts: GenOptions } {
+function loadInitial(): { plan: Plan; opts: GenOptions; notes: Note[] } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (s?.plan?.rooms && s?.plan?.items && s?.opts) return s;
+      if (s?.plan?.rooms && s?.plan?.items && s?.opts) return { ...s, notes: [] };
     }
   } catch {}
-  return { plan: generatePlan(DEFAULTS).plan, opts: DEFAULTS };
+  const r = generatePlan(DEFAULTS);
+  return { plan: r.plan, opts: DEFAULTS, notes: r.notes };
 }
 
 function mirror(plan: Plan): Plan {
@@ -57,12 +61,14 @@ function download(name: string, href: string) {
 }
 
 export function FloorPlanner() {
+  const { dict } = useI18n();
+  const t = dict.floorplan;
   const [init] = useState(loadInitial);
   const [plan, setPlan] = useState<Plan>(init.plan);
   const [opts, setOpts] = useState<GenOptions>(init.opts);
+  const [genNotes, setGenNotes] = useState<Note[]>(init.notes);
   const [past, setPast] = useState<Plan[]>([]);
   const [sel, setSel] = useState<Selection>(null);
-  const [notes, setNotes] = useState<string[]>(() => generatePlan(init.opts).notes);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
 
@@ -77,7 +83,7 @@ export function FloorPlanner() {
     const r = generatePlan(o);
     record(plan);
     setPlan(r.plan);
-    setNotes(r.notes);
+    setGenNotes(r.notes);
     setSel(null);
   }
 
@@ -177,16 +183,15 @@ export function FloorPlanner() {
   }
 
   function addRoom(type: RoomType) {
-    const label = roomTypes.find((t) => t.value === type)!.label;
-    const r: Room = { id: uid("r"), type, name: label, x: 0, y: 0, w: 10, h: 10 };
+    const r: Room = { id: uid("r"), type, x: 0, y: 0, w: 10, h: 10 };
     edit((p) => ({ ...p, rooms: [...p.rooms, r] }));
     setSel({ kind: "room", id: r.id });
   }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const t = e.target as HTMLElement;
-      if (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA") return;
+      const el = e.target as HTMLElement;
+      if (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") return;
       if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); remove(); }
     }
     window.addEventListener("keydown", onKey);
@@ -226,46 +231,57 @@ export function FloorPlanner() {
   }
 
   const summary = [
-    "আসসালামু আলাইকুম, খিলান। আমি আপনাদের ওয়েবসাইটে একটি ফ্লোর প্ল্যান বানিয়েছি, এ নিয়ে আলাপ করতে চাই।",
-    `মাপ: ${plan.w}′ × ${plan.d}′ (প্রায় ${Math.round(totalArea(plan))} sq ft)`,
-    ...plan.rooms.filter((r) => r.type !== "corridor").map((r) => `${r.name}: ${r.w}′×${r.h}′`),
+    `${dict.common.greeting} ${t.message.intro}`,
+    fmt(t.message.size, { w: plan.w, d: plan.d, area: Math.round(totalArea(plan)) }),
+    ...plan.rooms.filter((r) => r.type !== "corridor").map((r) => `${roomName(r, t)}: ${r.w}′×${r.h}′`),
   ].join("\n");
 
+  // Notes from the last generation plus live size warnings; the same warning is only shown once.
+  const seen = new Set<string>();
+  const notes = [...genNotes, ...checkPlan(plan)].filter((n) => {
+    const key = `${n.code}:${n.roomId ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return n.roomId === undefined || plan.rooms.some((r) => r.id === n.roomId);
+  });
+
   const setOpt = <K extends keyof GenOptions>(k: K, v: GenOptions[K]) => setOpts({ ...opts, [k]: v });
+  const symLabel = (key: string) => t.symbols[key as keyof typeof t.symbols] ?? key;
+  const itemLabel = (it: Item) => (it.kind === "sym" ? symLabel(it.sym!) : it.kind === "door" ? t.door : it.kind === "window" ? t.window : t.opening);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[340px_1fr]">
       {/* Generator */}
       <section className="space-y-4 lg:col-start-1">
-        <h2 className="text-2xl font-bold">১. প্ল্যান তৈরি করুন</h2>
+        <h2 className="text-2xl font-bold">{t.step1}</h2>
         <div className="grid grid-cols-2 gap-3">
-          <NumberField id="fp-w" label="প্রস্থ (ফুট)" value={opts.w} onChange={(n) => setOpt("w", Math.min(60, Math.max(16, n)))} />
-          <NumberField id="fp-d" label="দৈর্ঘ্য (ফুট)" value={opts.d} onChange={(n) => setOpt("d", Math.min(80, Math.max(24, n)))} />
-          <label className="block font-medium">শোবার ঘর
+          <NumberField id="fp-w" label={t.width} value={opts.w} onChange={(n) => setOpt("w", Math.min(60, Math.max(16, n)))} />
+          <NumberField id="fp-d" label={t.depth} value={opts.d} onChange={(n) => setOpt("d", Math.min(80, Math.max(24, n)))} />
+          <label className="block font-medium">{t.bedrooms}
             <select className={field} value={opts.beds} onChange={(e) => setOpt("beds", Number(e.target.value))}>
               {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
             </select>
           </label>
-          <label className="block font-medium">বাথরুম
+          <label className="block font-medium">{t.bathrooms}
             <select className={field} value={opts.baths} onChange={(e) => setOpt("baths", Number(e.target.value))}>
               {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
             </select>
           </label>
         </div>
         <label className="flex items-center gap-3 font-medium">
-          <input type="checkbox" className="h-5 w-5 accent-brick" checked={opts.dining} onChange={(e) => setOpt("dining", e.target.checked)} />আলাদা খাবার ঘর
+          <input type="checkbox" className="h-5 w-5 accent-brick" checked={opts.dining} onChange={(e) => setOpt("dining", e.target.checked)} />{t.dining}
         </label>
         <label className="flex items-center gap-3 font-medium">
-          <input type="checkbox" className="h-5 w-5 accent-brick" checked={opts.balcony} onChange={(e) => setOpt("balcony", e.target.checked)} />বারান্দা
+          <input type="checkbox" className="h-5 w-5 accent-brick" checked={opts.balcony} onChange={(e) => setOpt("balcony", e.target.checked)} />{t.balcony}
         </label>
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => generate(opts)} className="min-h-12 flex-1 rounded-md bg-brick px-5 font-display text-lg font-bold text-plaster hover:bg-brick-ink">প্ল্যান তৈরি করুন</button>
-          <button onClick={() => edit(mirror)} className={btn}>ডান-বাম উল্টান</button>
+          <button onClick={() => generate(opts)} className="min-h-12 flex-1 rounded-md bg-brick px-5 font-display text-lg font-bold text-plaster hover:bg-brick-ink">{t.generate}</button>
+          <button onClick={() => edit(mirror)} className={btn}>{t.flip}</button>
         </div>
-        <p className="text-sm text-ink/70">ঘরের মাপ ও আসবাব নিয়ম মেনে বসে। তৈরির পর ডান পাশে টেনে সাজাতে পারবেন।</p>
+        <p className="text-sm text-ink/70">{t.generatorHint}</p>
         {notes.length > 0 && (
           <ul className="space-y-1 border-l-4 border-sand pl-3 text-sm">
-            {notes.map((n) => <li key={n}>{n}</li>)}
+            {notes.map((n) => <li key={`${n.code}:${n.roomId ?? ""}`}>{noteText(n, plan, t)}</li>)}
           </ul>
         )}
       </section>
@@ -273,76 +289,74 @@ export function FloorPlanner() {
       {/* Canvas */}
       <section className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <button onClick={undo} disabled={past.length === 0} className={btn}>আগের অবস্থা</button>
-          <button onClick={exportPng} className={btn}>PNG নামান</button>
-          <button onClick={exportSvg} className={btn}>SVG নামান</button>
-          <button onClick={() => window.print()} className={btn}>প্রিন্ট</button>
-          <a href={whatsappLink(summary)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-md bg-ink px-3 font-display font-bold text-plaster hover:bg-slate">WhatsApp-এ আলাপ</a>
+          <button onClick={undo} disabled={past.length === 0} className={btn}>{t.undo}</button>
+          <button onClick={exportPng} className={btn}>{t.downloadPng}</button>
+          <button onClick={exportSvg} className={btn}>{t.downloadSvg}</button>
+          <button onClick={() => window.print()} className={btn}>{t.print}</button>
+          <a href={whatsappLink(summary)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-md bg-ink px-3 font-display font-bold text-plaster hover:bg-slate">{t.talk}</a>
         </div>
         <div onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <PlanSvg plan={plan} selection={sel} svgRef={svgRef} />
         </div>
-        <p className="mt-2 text-sm text-ink/70">ঘর বা আসবাবে ক্লিক করে টানুন। ঘরের নিচের ডান কোণার লাল বর্গ টেনে মাপ বদলান। Delete চাপলে মুছে যাবে।</p>
+        <p className="mt-2 text-sm text-ink/70">{t.canvasHint}</p>
       </section>
 
       {/* Edit / add */}
       <section className="space-y-6 lg:col-start-1">
-        <h2 className="text-2xl font-bold">২. সাজান</h2>
+        <h2 className="text-2xl font-bold">{t.step2}</h2>
 
         {room && (
           <div className="space-y-3 rounded-md border-2 border-ink p-4">
-            <p className="font-label text-xs uppercase text-brick-ink">নির্বাচিত ঘর</p>
-            <label className="block font-medium">নাম
-              <input className={field} value={room.name} onChange={(e) => patchRoom(room.id, { name: e.target.value })} />
+            <p className="font-label text-xs uppercase text-brick-ink">{t.selectedRoom}</p>
+            <label className="block font-medium">{t.name}
+              <input className={field} value={roomName(room, t)} onChange={(e) => patchRoom(room.id, { name: e.target.value })} />
             </label>
-            <label className="block font-medium">ধরন
+            <label className="block font-medium">{t.type}
               <select className={field} value={room.type} onChange={(e) => patchRoom(room.id, { type: e.target.value as RoomType })}>
-                {roomTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {roomTypeIds.map((id) => <option key={id} value={id}>{t.roomTypes[id]}</option>)}
               </select>
             </label>
             <div className="grid grid-cols-2 gap-3" key={room.id}>
-              <NumberField id="rm-w" label="প্রস্থ (ফুট)" value={room.w} step="0.5" onChange={(n) => patchRoom(room.id, { w: Math.max(3, n) })} />
-              <NumberField id="rm-h" label="দৈর্ঘ্য (ফুট)" value={room.h} step="0.5" onChange={(n) => patchRoom(room.id, { h: Math.max(3, n) })} />
+              <NumberField id="rm-w" label={t.roomW} value={room.w} step="0.5" onChange={(n) => patchRoom(room.id, { w: Math.max(3, n) })} />
+              <NumberField id="rm-h" label={t.roomH} value={room.h} step="0.5" onChange={(n) => patchRoom(room.id, { h: Math.max(3, n) })} />
             </div>
-            <button onClick={remove} className={btn}>ঘর মুছুন</button>
+            <button onClick={remove} className={btn}>{t.deleteRoom}</button>
           </div>
         )}
 
         {item && (
           <div className="space-y-3 rounded-md border-2 border-ink p-4">
-            <p className="font-label text-xs uppercase text-brick-ink">
-              নির্বাচিত: {item.kind === "sym" ? symbols[item.sym!].label : item.kind === "door" ? "দরজা" : item.kind === "window" ? "জানালা" : "খোলা পথ"}
-            </p>
+            <p className="font-label text-xs uppercase text-brick-ink">{fmt(t.selectedItem, { name: itemLabel(item) })}</p>
             {item.kind !== "sym" && (
               <div key={item.id}>
-                <NumberField id="it-len" label="প্রস্থ (ফুট)" value={item.len} step="0.5" onChange={(n) => patchItem(item.id, { len: Math.max(1, n) })} />
+                <NumberField id="it-len" label={t.itemWidth} value={item.len} step="0.5" onChange={(n) => patchItem(item.id, { len: Math.max(1, n) })} />
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => edit((p) => ({ ...p, items: p.items.map((i) => (i.id === item.id ? { ...i, rot: (i.rot + 90) % 360 } : i)) }))} className={btn}>ঘুরান</button>
-              <button onClick={remove} className={btn}>মুছুন</button>
+              <button onClick={() => edit((p) => ({ ...p, items: p.items.map((i) => (i.id === item.id ? { ...i, rot: (i.rot + 90) % 360 } : i)) }))} className={btn}>{t.rotate}</button>
+              <button onClick={remove} className={btn}>{t.delete}</button>
             </div>
           </div>
         )}
 
         <div>
-          <h3 className="font-bold">আসবাব ও ফিটিংস যোগ করুন</h3>
-          <p className="text-sm text-ink/70">নির্বাচিত ঘরে বসবে, না থাকলে প্রথম ঘরে।</p>
+          <h3 className="font-bold">{t.addFurniture}</h3>
+          <p className="text-sm text-ink/70">{t.addFurnitureHint}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {Object.entries(symbols).map(([k, s]) => (
-              <button key={k} onClick={() => addItem("sym", k)} className="min-h-9 rounded-md border border-ink px-2 text-sm hover:bg-ink hover:text-plaster">{s.label}</button>
+            {Object.keys(symbols).map((k) => (
+              <button key={k} onClick={() => addItem("sym", k)} className="min-h-9 rounded-md border border-ink px-2 text-sm hover:bg-ink hover:text-plaster">{symLabel(k)}</button>
             ))}
-            <button onClick={() => addItem("door")} className="min-h-9 rounded-md border border-brick px-2 text-sm text-brick-ink hover:bg-brick hover:text-plaster">দরজা</button>
-            <button onClick={() => addItem("window")} className="min-h-9 rounded-md border border-brick px-2 text-sm text-brick-ink hover:bg-brick hover:text-plaster">জানালা</button>
-            <button onClick={() => addItem("opening")} className="min-h-9 rounded-md border border-brick px-2 text-sm text-brick-ink hover:bg-brick hover:text-plaster">খোলা পথ</button>
+            <button onClick={() => addItem("door")} className="min-h-9 rounded-md border border-brick px-2 text-sm text-brick-ink hover:bg-brick hover:text-plaster">{t.door}</button>
+            <button onClick={() => addItem("window")} className="min-h-9 rounded-md border border-brick px-2 text-sm text-brick-ink hover:bg-brick hover:text-plaster">{t.window}</button>
+            <button onClick={() => addItem("opening")} className="min-h-9 rounded-md border border-brick px-2 text-sm text-brick-ink hover:bg-brick hover:text-plaster">{t.opening}</button>
           </div>
         </div>
 
         <div>
-          <h3 className="font-bold">নতুন ঘর যোগ করুন</h3>
+          <h3 className="font-bold">{t.addRoom}</h3>
           <div className="mt-2 flex flex-wrap gap-2">
-            {roomTypes.map((t) => (
-              <button key={t.value} onClick={() => addRoom(t.value)} className="min-h-9 rounded-md border border-ink px-2 text-sm hover:bg-ink hover:text-plaster">{t.label}</button>
+            {roomTypeIds.map((id) => (
+              <button key={id} onClick={() => addRoom(id)} className="min-h-9 rounded-md border border-ink px-2 text-sm hover:bg-ink hover:text-plaster">{t.roomTypes[id]}</button>
             ))}
           </div>
         </div>
@@ -350,4 +364,3 @@ export function FloorPlanner() {
     </div>
   );
 }
-

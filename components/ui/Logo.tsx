@@ -8,7 +8,7 @@ export function ArchMark({ className = "h-8 w-8", keystone = "#c9402a" }) {
   );
 }
 
-export function Logo({ tone = "light" }: { tone?: "light" | "dark" }) {
+export function Logo({ tone = "light", alt = "Khilan Studio" }: { tone?: "light" | "dark"; alt?: string }) {
   const src = tone === "dark" ? "/brand/khilan-lockup-dark.svg" : "/brand/khilan-lockup-light.svg";
 
   return (
@@ -17,7 +17,7 @@ export function Logo({ tone = "light" }: { tone?: "light" | "dark" }) {
       width={336}
       height={85}
       className="h-10 w-auto"
-      alt="খিলান স্টুডিও"
+      alt={alt}
     />
   );
 }
