@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 const nav = [
   { href: "/#services", label: "সেবা" },
   { href: "/#projects", label: "প্রজেক্ট" },
+  { href: "/tools", label: "ফ্রি টুলস" },
   { href: "/estimator", label: "খরচের হিসাব" },
   { href: "/#pricing", label: "মূল্য" },
   { href: "/#deals", label: "অফার" },

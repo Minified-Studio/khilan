@@ -1,7 +1,7 @@
 import { Hero } from "@/components/layout/Hero";
 import { Services } from "@/components/layout/Services";
+import { ToolsSection } from "@/features/tools/ToolsSection";
 import { ProjectsSection } from "@/features/projects/ProjectsSection";
-import { EstimatorPreview } from "@/features/estimator/EstimatorPreview";
 import { PricingSection } from "@/features/pricing/PricingSection";
 import { DealsSection } from "@/features/deals/DealsSection";
 import { Commitments } from "@/features/customers/Commitments";
@@ -13,7 +13,7 @@ export default function Home() {
       <Hero />
       <Services />
       <ProjectsSection />
-      <EstimatorPreview />
+      <ToolsSection />
       <PricingSection />
       <DealsSection />
       <Commitments />
