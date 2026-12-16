@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# brand playbook (not for the repo)
+Khilan_Brand_Playbook.pdf

@@ -1,26 +1,23 @@
 import { Section } from "@/components/ui/Section";
-import { Stamp } from "@/components/ui/Stamp";
 
-// Replace with real, permission-approved projects.
+// Sample placeholders for launch. Replace with real, permission-approved projects as they complete.
 const projects = [
-  { title: "[প্রজেক্টের নাম]", type: "ফ্ল্যাট রিনোভেশন", area: "[এলাকা]", note: "[আগে-পরে ছবি]" },
-  { title: "[প্রজেক্টের নাম]", type: "বাড়ি নির্মাণ", area: "[এলাকা]", note: "[প্রজেক্টের ছবি]" },
-  { title: "[প্রজেক্টের নাম]", type: "ইন্টেরিয়র", area: "[এলাকা]", note: "[প্রজেক্টের ছবি]" },
+  { title: "ফ্ল্যাট রিনোভেশন", type: "রিনোভেশন", note: "নমুনা · আগে-পরে ছবি শীঘ্রই" },
+  { title: "বাড়ি নির্মাণ", type: "কাঠামো ও ফিনিশিং", note: "নমুনা · প্রজেক্টের ছবি শীঘ্রই" },
+  { title: "ইন্টেরিয়র", type: "ভেতরের সাজসজ্জা", note: "নমুনা · প্রজেক্টের ছবি শীঘ্রই" },
 ];
 
 export function ProjectsSection() {
   return (
-    <Section id="projects" title="সাইট থেকে সরাসরি।" intro="অনুমতি নিয়ে দেখানো সত্যিকারের কাজ। কোনো বানানো গল্প নেই।">
+    <Section id="projects" title="যে ধরনের কাজ করি।" intro="খিলান নতুন যাত্রা শুরু করেছে। সম্পন্ন প্রজেক্টের ছবি গ্রাহকের অনুমতি নিয়ে এখানে যোগ হবে। নিচেরগুলো কাজের ধরনের নমুনা।">
       <div className="grid gap-6 md:grid-cols-3">
-        {projects.map((p, i) => (
-          <article key={i} className="group">
-            {/* Swap for next/image */}
+        {projects.map((p) => (
+          <article key={p.title}>
             <div className="blueprint relative flex aspect-[4/5] items-end rounded-md bg-slate p-4">
               <span className="font-label text-xs text-concrete">{p.note}</span>
-              {i === 0 && <Stamp verdict="ঠিক" className="absolute right-4 top-4 bg-slate !text-patina-light !border-patina-light" />}
             </div>
             <h3 className="mt-4 text-xl font-bold">{p.title}</h3>
-            <p className="text-ink/70">{p.type} · {p.area}</p>
+            <p className="text-ink/70">{p.type}</p>
           </article>
         ))}
       </div>

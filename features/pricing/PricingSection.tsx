@@ -1,4 +1,5 @@
-import { Section, SpecCard } from "@/components/ui/Section";
+import { Section } from "@/components/ui/Section";
+import { Button } from "@/components/ui/Button";
 
 const factors = ["কাজের ধরন ও আয়তন", "ম্যাটেরিয়ালের মান", "দেয়ালের ভেতরের কাজ (ওয়্যারিং, প্লাম্বিং, ওয়াটারপ্রুফিং)", "কাজ শুরুর পর ডিজাইন বদল"];
 
@@ -13,9 +14,12 @@ export function PricingSection() {
             </li>
           ))}
         </ul>
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-          <SpecCard title="বাথরুম ওয়াটারপ্রুফিং" rate="৳ [আপনার আসল রেট] / sq ft" area="[এলাকা]" date="[মাস, বছর]" includes="[কী কী অন্তর্ভুক্ত]" />
-          <SpecCard title="ফলস সিলিং" rate="৳ [আপনার আসল রেট] / sq ft" area="[এলাকা]" date="[মাস, বছর]" includes="[কী কী অন্তর্ভুক্ত]" />
+        <div className="rounded-md border-2 border-ink p-7">
+          <h3 className="text-2xl font-bold">নির্দিষ্ট রেট কীভাবে পাবেন</h3>
+          <p className="mt-3 text-lg text-ink/80">
+            বাথরুম ওয়াটারপ্রুফিং, ফলস সিলিং বা পুরো বাড়ির রেট কাজের ধরন আর সাইটের অবস্থার ওপর নির্ভর করে। আপনার তথ্য নিয়ে লিখিত কোটেশন দেওয়া হয়, যেখানে এলাকা, তারিখ আর অন্তর্ভুক্ত কাজ লেখা থাকে।
+          </p>
+          <Button href="/#booking" className="mt-6">কোটেশন চাই</Button>
         </div>
       </div>
     </Section>

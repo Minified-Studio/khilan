@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Section } from "@/components/ui/Section";
+import { whatsappLink } from "@/lib/site";
 import {
   defaultItems,
   defaultLaborRates,
@@ -13,7 +14,6 @@ import {
 
 const formatNumber = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
 const formatMoney = (amount: number) => `৳ ${formatNumber.format(amount)}`;
-const whatsappNumber = "8801324557691";
 
 function NumberField({
   id,
@@ -128,7 +128,7 @@ export function EstimatorCalculator() {
       "এটি নমুনা দরভিত্তিক হিসাব। অনুগ্রহ করে পরবর্তী ধাপ জানাবেন।",
     ].join("\n");
 
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    return whatsappLink(message);
   }
 
   return (

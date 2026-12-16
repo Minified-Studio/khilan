@@ -1,4 +1,12 @@
 import { Logo } from "@/components/ui/Logo";
+import { site, whatsappLink } from "@/lib/site";
+
+const social = [
+  { label: "Facebook", href: site.social.facebook },
+  { label: "Instagram", href: site.social.instagram },
+  { label: "YouTube", href: site.social.youtube },
+  { label: "LinkedIn", href: site.social.linkedin },
+];
 
 export function Footer() {
   return (
@@ -11,21 +19,23 @@ export function Footer() {
         <div>
           <h3 className="font-display text-lg font-bold">যোগাযোগ</h3>
           <ul className="mt-3 space-y-1 text-concrete">
-            <li>[ফোন / WhatsApp]</li>
-            <li>[ইমেইল]</li>
-            <li>[ঠিকানা ও সেবা এলাকা]</li>
+            <li><a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="hover:text-plaster">WhatsApp / ফোন: {site.phoneDisplay}</a></li>
+            <li><a href={`mailto:${site.email}`} className="hover:text-plaster">{site.email}</a></li>
           </ul>
         </div>
         <div>
           <h3 className="font-display text-lg font-bold">অনুসরণ করুন</h3>
           <ul className="mt-3 space-y-1 text-concrete">
-            <li><a href="#" className="hover:text-plaster">YouTube</a></li>
-            <li><a href="#" className="hover:text-plaster">Facebook</a></li>
-            <li><a href="#" className="hover:text-plaster">Instagram</a></li>
+            {social.map((s) => (
+              <li key={s.label}><a href={s.href} target="_blank" rel="noopener noreferrer me" className="hover:text-plaster">{s.label}</a></li>
+            ))}
           </ul>
         </div>
       </div>
-      <p className="mx-auto mt-10 max-w-6xl px-5 font-label text-xs text-concrete">© 2026 KHILAN STUDIO</p>
+      <div className="mx-auto mt-10 flex max-w-6xl flex-wrap justify-between gap-3 px-5 font-label text-xs text-concrete">
+        <p>© 2026 KHILAN STUDIO</p>
+        <a href="/privacy" className="hover:text-plaster">গোপনীয়তা নীতি</a>
+      </div>
     </footer>
   );
 }

@@ -16,8 +16,8 @@ export function Hero() {
             বাড়ি বানানো, রিনোভেশন আর ইন্টেরিয়রের সৎ তথ্য, পরিষ্কার হিসাব। কারণ আমরা নিজেরাই বানাই।
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Button href="#estimator">খরচের হিসাব দেখুন</Button>
-            <Button href="#booking" variant="ghost">ফ্রি ১৫ মিনিটের আলাপ</Button>
+            <Button href="/estimator">খরচের হিসাব দেখুন</Button>
+            <Button href="/#booking" variant="ghost">ফ্রি ১৫ মিনিটের আলাপ</Button>
           </div>
           <p className="mt-5 font-label text-xs text-ink/60">খিলান | বাড়ি ও ইন্টেরিয়র</p>
         </div>

@@ -4,7 +4,7 @@ import { ProjectsSection } from "@/features/projects/ProjectsSection";
 import { EstimatorPreview } from "@/features/estimator/EstimatorPreview";
 import { PricingSection } from "@/features/pricing/PricingSection";
 import { DealsSection } from "@/features/deals/DealsSection";
-import { Testimonials } from "@/features/customers/Testimonials";
+import { Commitments } from "@/features/customers/Commitments";
 import { BookingCta } from "@/features/bookings/BookingCta";
 
 export default function Home() {
@@ -16,7 +16,7 @@ export default function Home() {
       <EstimatorPreview />
       <PricingSection />
       <DealsSection />
-      <Testimonials />
+      <Commitments />
       <BookingCta />
     </>
   );
